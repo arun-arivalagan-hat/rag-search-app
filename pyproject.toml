@@ -17,6 +17,8 @@ dependencies = [
     "faiss-cpu>=1.8",
     "rank-bm25>=0.2.2",
     "httpx>=0.27",
+    "qdrant-client>=1.10",
+    "mcp>=2.3,<3",        # MCP client for external sources (the 2.x API uses snake_case names)
 ]
 
 [project.optional-dependencies]

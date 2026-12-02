@@ -30,6 +30,20 @@ DEFAULT_RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 # (a listed model can still be refused for your account, so a real answer is the only proof).
 DEFAULT_OPENROUTER_MODEL = "google/gemini-3.5-flash-lite"
 
+# Vector storage: "qdrant" keeps vectors on disk between launches, "memory" rebuilds a NumPy matrix every launch.
+VECTOR_STORES = ("qdrant", "memory")
+DEFAULT_VECTOR_STORE = "qdrant"
+DEFAULT_QDRANT_COLLECTION = "rag_chunks"
+
+# Search refinement (step 12). The thresholds come from scripts/calibrate_relevance.py; re-run it if you change the models.
+RERANK_MODES = ("off", "gate", "sort")
+DEFAULT_RERANK_MODE = "gate"         # off: no cross-encoder | gate: second opinion for the cutoff | sort: also re-sort
+DEFAULT_RERANK_CANDIDATES = 20       # first-stage hits the cross-encoder looks at
+DEFAULT_CUTOFF_ENABLED = True
+DEFAULT_MIN_RERANK_SCORE = -2.5      # keep a result if its reranker score is at least this ...
+DEFAULT_MIN_COSINE = 0.37            # ... OR its cosine similarity is at least this (the two signals fail on different questions)
+DEFAULT_MIN_COSINE_ALONE = 0.30      # cosine threshold when the reranker is off (gentler, because nothing can rescue a miss)
+
 # Chunking defaults, chosen by comparing sizes on the labelled queries (step 7f).
 DEFAULT_CHUNK_SIZE = 300      # characters per chunk (recursive chunking)
 DEFAULT_CHUNK_OVERLAP = 50    # characters repeated from the previous chunk
@@ -47,6 +61,18 @@ class Settings:
     # Answer generation (OpenRouter)
     openrouter_api_key: str | None = None
     openrouter_model: str = DEFAULT_OPENROUTER_MODEL
+    # Where the chunk vectors are stored
+    vector_store: str = DEFAULT_VECTOR_STORE            # "qdrant" | "memory"
+    qdrant_url: str | None = None                       # None: Qdrant runs in this process, saved to data/qdrant
+    qdrant_api_key: str | None = None
+    qdrant_collection: str = DEFAULT_QDRANT_COLLECTION
+    # Search refinement: rerank the first-stage hits, then drop what does not look relevant
+    rerank_mode: str = DEFAULT_RERANK_MODE              # "off" | "gate" | "sort"
+    rerank_candidates: int = DEFAULT_RERANK_CANDIDATES
+    cutoff_enabled: bool = DEFAULT_CUTOFF_ENABLED
+    min_rerank_score: float = DEFAULT_MIN_RERANK_SCORE
+    min_cosine: float = DEFAULT_MIN_COSINE
+    min_cosine_alone: float = DEFAULT_MIN_COSINE_ALONE
 
     @property
     def sample_docs_dir(self) -> Path:
@@ -62,6 +88,16 @@ class Settings:
     def index_dir(self) -> Path:
         """Folder reserved for saved indexes."""
         return self.data_dir / "indexes"
+
+    @property
+    def sources_config(self) -> Path:
+        """The list of external (MCP) sources to sync. Optional: no file means no external sources."""
+        return self.data_dir / "sources.json"
+
+    @property
+    def sources_cache_dir(self) -> Path:
+        """Where synced external documents rest between a sync and a server start."""
+        return self.data_dir / "sources_cache"
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
@@ -83,12 +119,45 @@ class Settings:
         if not data_dir.is_absolute():
             data_dir = (Path.cwd() / data_dir).resolve()
 
+        vector_store = get("VECTOR_STORE", DEFAULT_VECTOR_STORE).lower()
+        if vector_store not in VECTOR_STORES:
+            raise ValueError(f"VECTOR_STORE must be one of {list(VECTOR_STORES)}, got {vector_store!r}")
+
+        def flag(name: str, default: bool) -> bool:
+            value = get(name, "on" if default else "off").lower()
+            if value not in ("on", "off", "true", "false", "1", "0", "yes", "no"):
+                raise ValueError(f"{name} must be on or off, got {value!r}")
+            return value in ("on", "true", "1", "yes")
+
+        def number(name: str, default: float, cast: type = float):
+            try:
+                return cast(get(name, str(default)))
+            except ValueError:
+                raise ValueError(f"{name} must be a number") from None
+
+        rerank_mode = get("RERANK_MODE", DEFAULT_RERANK_MODE).lower()
+        if rerank_mode not in RERANK_MODES:
+            raise ValueError(f"RERANK_MODE must be one of {list(RERANK_MODES)}, got {rerank_mode!r}")
+        rerank_candidates = number("RERANK_CANDIDATES", DEFAULT_RERANK_CANDIDATES, int)
+        if rerank_candidates < 1:
+            raise ValueError("RERANK_CANDIDATES must be at least 1")
+
         return cls(
             embedding_model=get("EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL),
             rerank_model=get("RERANK_MODEL", DEFAULT_RERANK_MODEL),
             data_dir=data_dir,
             openrouter_api_key=_openrouter_key(env),
             openrouter_model=get("OPENROUTER_MODEL", DEFAULT_OPENROUTER_MODEL),
+            vector_store=vector_store,
+            qdrant_url=get("QDRANT_URL", "") or None,
+            qdrant_api_key=get("QDRANT_API_KEY", "") or None,
+            qdrant_collection=get("QDRANT_COLLECTION", DEFAULT_QDRANT_COLLECTION),
+            rerank_mode=rerank_mode,
+            rerank_candidates=rerank_candidates,
+            cutoff_enabled=flag("RELEVANCE_CUTOFF", DEFAULT_CUTOFF_ENABLED),
+            min_rerank_score=number("MIN_RERANK_SCORE", DEFAULT_MIN_RERANK_SCORE),
+            min_cosine=number("MIN_COSINE", DEFAULT_MIN_COSINE),
+            min_cosine_alone=number("MIN_COSINE_ALONE", DEFAULT_MIN_COSINE_ALONE),
         )
 
     def require_openrouter_key(self) -> str:

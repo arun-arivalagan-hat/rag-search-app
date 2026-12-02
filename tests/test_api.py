@@ -102,7 +102,9 @@ def test_service_rejects_bad_input(service, args):
 
 # ------------------------------------------------ /api/health
 def test_health(client):
-    assert client.get("/api/health").json() == {"status": "ok", "chunks": 4, "answers_available": True, "model": "fake:model"}
+    assert client.get("/api/health").json() == {
+        "status": "ok", "chunks": 4, "answers_available": True, "model": "fake:model", "vector_store": "memory", "vectors": 4,
+    }
 
 
 def test_health_says_when_answers_are_not_configured(service):
@@ -115,7 +117,7 @@ def test_search_returns_everything_a_result_card_needs(client):
     body = post(client, "/api/search", method="bm25", k=2).json()
     assert body["method"] == "bm25" and body["k"] == 2 and body["took_ms"] >= 0
     first = body["results"][0]
-    assert set(first) == {"rank", "score", "relative_score", "chunk_id", "doc_id", "title", "source", "file_type", "page", "text"}
+    assert set(first) == {"rank", "score", "relative_score", "chunk_id", "doc_id", "title", "source", "file_type", "page", "text", "source_type", "source_name", "url"}
     assert first["rank"] == 1 and first["relative_score"] == 1.0
     assert first["title"] == "Space Notes" and first["source"] == "space.md" and first["page"] is None
 
@@ -222,3 +224,90 @@ def test_cors_allows_only_listed_origins(service):
     other = client.get("/api/health", headers={"Origin": "http://evil.example"})
     assert ok.headers["access-control-allow-origin"] == "http://127.0.0.1:5500"
     assert "access-control-allow-origin" not in other.headers
+
+
+# ------------------------------------------------ filters
+def test_filters_limit_every_method_to_matching_chunks(client):
+    for method in METHODS:
+        hit = post(client, "/api/search", method=method, k=4, filters={"source": "space.md"}).json()["results"]
+        assert hit and all(r["source"] == "space.md" for r in hit)
+        none = post(client, "/api/search", method=method, k=4, filters={"source": "other.md"}).json()["results"]
+        assert none == []
+
+
+def test_filter_accepts_a_list_of_values(client):
+    body = post(client, "/api/search", method="vector", k=4, filters={"doc_id": ["nope", "d"]}).json()
+    assert len(body["results"]) == 4
+
+
+def test_unknown_filter_name_is_rejected(client):
+    assert post(client, "/api/search", filters={"password": "x"}).status_code == 422
+
+
+def test_empty_filter_values_are_rejected(client):
+    assert post(client, "/api/search", filters={"source": []}).status_code == 422
+
+
+# ------------------------------------------------ where a result came from
+def test_results_say_which_source_they_came_from():
+    meta = {"title": "Page", "source": "https://example.com/p", "source_type": "web", "source_name": "web-demo", "url": "https://example.com/p"}
+    chunks = [Chunk(chunk_id="w::0", doc_id="w", text="the moon landing", start_char=0, end_char=16, metadata=meta)]
+    body = TestClient(create_app(SearchService(chunks, FakeEmbedder()))).post(
+        "/api/search", json={"question": "moon", "method": "vector"}
+    ).json()
+    result = body["results"][0]
+    assert (result["source_type"], result["source_name"], result["url"]) == ("web", "web-demo", "https://example.com/p")
+
+
+def test_results_without_source_information_have_nulls(client):
+    result = post(client, "/api/search", method="bm25", k=1).json()["results"][0]
+    assert result["source_type"] is None and result["source_name"] is None and result["url"] is None
+
+
+# ------------------------------------------------ /api/sources (the Source chips)
+def source_chunk(chunk_id, doc, name=None, kind=None, fetched=None):
+    meta = {"title": doc, "source": doc}
+    if name:
+        meta.update(source_name=name, source_type=kind)
+    if fetched:
+        meta["fetched_at"] = fetched
+    return Chunk(chunk_id=chunk_id, doc_id=doc, text="the moon landing", start_char=0, end_char=16, metadata=meta)
+
+
+def sources_client(configured=()):
+    chunks = [
+        source_chunk("g::0", "gh:readme", "my-repo", "github", "2026-11-30T09:00:00+00:00"),
+        source_chunk("g::1", "gh:readme", "my-repo", "github", "2026-11-30T09:00:00+00:00"),
+        source_chunk("l::0", "sleep"),                                  # no source info: a local sample document
+        source_chunk("l::1", "sleep"),
+        source_chunk("l::2", "mars"),
+        source_chunk("n::0", "notes:a.md", "my-notes", "filesystem", "2026-11-30T08:00:00+00:00"),
+        source_chunk("n::1", "notes:b.md", "my-notes", "filesystem", "2026-11-30T08:30:00+00:00"),
+        source_chunk("w::0", "web:page", "web-docs", "web", "2026-11-30T08:45:00+00:00"),
+    ]
+    return TestClient(create_app(SearchService(chunks, FakeEmbedder()), configured_sources=configured))
+
+
+def test_sources_are_listed_with_documents_chunks_and_last_fetch_in_a_fixed_order():
+    body = sources_client().get("/api/sources").json()
+    rows = [(s["name"], s["type"], s["documents"], s["chunks"], s["last_fetched"], s["synced"]) for s in body["sources"]]
+    assert rows == [
+        ("local", "local", 2, 3, None, True),
+        ("my-notes", "filesystem", 2, 2, "2026-11-30T08:30:00+00:00", True),     # newest of its two documents
+        ("web-docs", "web", 1, 1, "2026-11-30T08:45:00+00:00", True),
+        ("my-repo", "github", 1, 2, "2026-11-30T09:00:00+00:00", True),
+    ]
+    assert body["total_documents"] == 6 and body["total_chunks"] == 8
+
+
+def test_a_configured_source_that_was_never_synced_is_listed_greyed_out():
+    body = sources_client(configured=[("my-repo", "github"), ("later", "web")]).get("/api/sources").json()
+    later = next(s for s in body["sources"] if s["name"] == "later")
+    assert (later["type"], later["documents"], later["chunks"], later["synced"]) == ("web", 0, 0, False)
+    assert [s["name"] for s in body["sources"]].count("my-repo") == 1          # a synced one is not listed twice
+
+
+def test_searching_one_source_returns_only_that_source():
+    client = sources_client()
+    body = client.post("/api/search", json={"question": "moon", "method": "vector", "k": 5, "filters": {"source_name": "my-notes"}}).json()
+    assert {r["source_name"] for r in body["results"]} == {"my-notes"} and len(body["results"]) == 2

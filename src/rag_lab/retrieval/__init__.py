@@ -5,6 +5,8 @@
     search.py               KeywordIndex: BM25 top-k over chunks
     fusion.py               reciprocal rank fusion: merge several ranked lists
     hybrid.py               HybridIndex: keyword + vector search merged with RRF
+    rerank.py               cross-encoder that re-scores the candidates (step 12a)
+    relevance.py            the cutoff rules: what counts as "not relevant" (step 12b)
 """
 
 from rag_lab.retrieval.bm25 import BM25
