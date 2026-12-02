@@ -1,0 +1,23 @@
+{
+  "sources": [
+    {
+      "name": "my-notes",
+      "type": "filesystem",
+      "root": "demo_notes",
+      "topic": "hobbies"
+    },
+    {
+      "name": "web-docs",
+      "type": "web",
+      "urls": ["https://modelcontextprotocol.io/docs/getting-started/intro"],
+      "topic": "mcp"
+    },
+    {
+      "name": "my-repo",
+      "type": "github",
+      "repos": [
+        { "repo": "arun-arivalagan-hat/rag-search-app", "paths": ["README.md"] }
+      ]
+    }
+  ]
+}

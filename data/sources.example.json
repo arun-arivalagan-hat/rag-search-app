@@ -1,0 +1,27 @@
+{
+  "sources": [
+    {
+      "name": "my-notes",
+      "type": "filesystem",
+      "root": "~/Documents/notes",
+      "include": [".md", ".txt"],
+      "topic": "notes"
+    },
+    {
+      "name": "web-docs",
+      "type": "web",
+      "urls": [
+        "https://modelcontextprotocol.io/docs/getting-started/intro"
+      ],
+      "topic": "mcp"
+    },
+    {
+      "name": "my-repo",
+      "type": "github",
+      "repos": [
+        { "repo": "owner/name", "paths": ["README.md", "docs"], "ref": "main" }
+      ],
+      "token_env": "GITHUB_TOKEN"
+    }
+  ]
+}

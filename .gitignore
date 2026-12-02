@@ -8,3 +8,6 @@ data/indexes/*
 .DS_Store
 logs/*
 !logs/.gitkeep
+data/qdrant/
+data/qdrant_server/
+data/sources_cache/
