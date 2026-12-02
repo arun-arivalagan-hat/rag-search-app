@@ -1,0 +1,14 @@
+{
+  "_note": "Used by scripts/verify_sources.py. Each check asks the running app a question and expects a passage from one named source (and, if given, containing the phrase). Edit the queries to match your own sources.",
+  "checks": [
+    {"source_name": "local",    "source_type": "local",      "query": "Why do I feel groggy and forgetful after staying up all night?"},
+    {"source_name": "my-notes", "source_type": "filesystem", "query": "How much sunlight do tomato plants need?", "expect_phrase": "six to eight hours"},
+    {"source_name": "my-notes", "source_type": "filesystem", "query": "What should I check before leaving the harbour in a boat?", "expect_phrase": "tide tables"},
+    {"source_name": "my-notes", "source_type": "filesystem", "query": "Why does my pour-over coffee taste bitter?", "expect_phrase": "taste bitter"},
+    {"source_name": "web-docs", "source_type": "web",        "query": "What is the Model Context Protocol?", "expect_phrase": "open-source standard"},
+    {"source_name": "web-docs", "source_type": "web",        "query": "Why is MCP compared to a USB-C port?", "expect_phrase": "USB-C"},
+    {"source_name": "my-repo",  "source_type": "github",     "query": "What is RAG Search Lab?", "expect_phrase": "learning-oriented"},
+    {"source_name": "my-repo",  "source_type": "github",     "query": "Are the core algorithms built by hand or taken from libraries?", "expect_phrase": "implemented by hand"}
+  ],
+  "should_find_nothing": ["hi", "what is the weather today"]
+}

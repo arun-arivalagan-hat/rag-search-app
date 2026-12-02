@@ -11,6 +11,7 @@ A missing key fails here with a message that says what to set, before any reques
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from typing import Any
 
 from rag_lab.config import Settings
 from rag_lab.llm.answer import Answer
@@ -20,16 +21,21 @@ from rag_lab.types import Chunk
 Generator = Callable[[str, Sequence[Chunk]], Answer]
 
 
-def make_generator(settings: Settings, max_tokens: int = 4096) -> tuple[str, Generator]:
-    """Return ``(label, generate)`` for the OpenRouter model in ``settings``."""
+def make_http_client(settings: Settings) -> Any:
+    """The HTTP client for OpenRouter: base address, key and timeouts. Shared by answering and the agent."""
     key = settings.require_openrouter_key()
     import httpx
 
-    http = httpx.Client(
+    return httpx.Client(
         base_url=OPENROUTER_BASE_URL,
         headers={"Authorization": f"Bearer {key}", "X-Title": "RAG Search Lab"},
         timeout=httpx.Timeout(20.0, connect=10.0),
     )
+
+
+def make_generator(settings: Settings, max_tokens: int = 4096) -> tuple[str, Generator]:
+    """Return ``(label, generate)`` for the OpenRouter model in ``settings``."""
+    http = make_http_client(settings)
     model = settings.openrouter_model
 
     def generate(question: str, chunks: Sequence[Chunk]) -> Answer:
