@@ -177,7 +177,9 @@ button, input, select, textarea {
   margin-top: 16px;
 }
 
-.method-button {
+.method-button,
+.source-chip,
+.mode-button {
   padding: 8px 16px;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -186,16 +188,22 @@ button, input, select, textarea {
   cursor: pointer;
 }
 
-.method-button:hover {
+.method-button:hover,
+.source-chip:hover,
+.mode-button:hover {
   border-color: var(--accent);
 }
 
-.method-button:focus-visible {
+.method-button:focus-visible,
+.source-chip:focus-visible,
+.mode-button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.method-button[aria-pressed=true] {
+.method-button[aria-pressed=true],
+.source-chip[aria-pressed=true],
+.mode-button[aria-pressed=true] {
   border-color: var(--accent);
   background-color: var(--accent);
   color: var(--accent-on);
@@ -240,6 +248,16 @@ button, input, select, textarea {
     padding: 16px;
   }
 }
+.source-chip[disabled] {
+  border-style: dashed;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.source-chip[disabled]:hover {
+  border-color: var(--border);
+}
+
 .card {
   background-color: var(--bg-card);
   border: 1px solid var(--border);
@@ -382,6 +400,28 @@ button, input, select, textarea {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
+a.result-card__source {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a.result-card__source:hover {
+  text-decoration: underline;
+}
+
+a.result-card__source:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.source-badge {
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
 .rank-badge {
   padding: 0 8px;
   border-radius: 999px;
@@ -464,6 +504,44 @@ button, input, select, textarea {
 .citation-chip:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.search-options[inert] {
+  opacity: 0.45;
+}
+
+.trace__summary {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.trace__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trace__item {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.875rem;
+}
+
+.trace__item--error {
+  border-style: dashed;
+}
+
+.trace__step {
+  font-weight: 600;
+}
+
+.trace__meta {
+  color: var(--text-muted);
 }
 
 .icon {

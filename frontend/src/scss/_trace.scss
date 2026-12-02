@@ -1,0 +1,34 @@
+@use "variables" as *;
+
+// Agent mode: the Method and Source rows do not apply (the agent chooses), so they are inert and dimmed.
+.search-options[inert]{
+    opacity: 0.45;
+}
+.trace__summary{
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    margin-bottom: $space-3;
+}
+.trace__list{
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+}
+.trace__item{
+    padding: $space-2 $space-3;
+    border: 1px solid var(--border);
+    border-radius: $radius-input;
+    font-size: 0.875rem;
+}
+.trace__item--error{
+    border-style: dashed;
+}
+.trace__step{
+    font-weight: 600;
+}
+.trace__meta{
+    color: var(--text-muted);
+}

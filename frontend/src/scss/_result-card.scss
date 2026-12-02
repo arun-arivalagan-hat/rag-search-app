@@ -37,6 +37,24 @@
 .result-card__source{
     font-family: $font-mono;
 }
+a.result-card__source{
+    color: var(--accent);
+    text-decoration: none;
+}
+a.result-card__source:hover{
+    text-decoration: underline;
+}
+a.result-card__source:focus-visible{
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.source-badge{
+    padding: 0 $space-2;
+    border: 1px solid var(--border);
+    border-radius: $radius-pill;
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
 .rank-badge{
     padding: 0 $space-2;
     border-radius: $radius-pill;

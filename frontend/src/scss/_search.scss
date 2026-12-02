@@ -60,7 +60,9 @@
     gap: $space-2;
     margin-top: $space-4;
 }
-.method-button{
+.method-button,
+.source-chip,
+.mode-button{
     padding: $space-2 $space-4;
     border: 1px solid var(--border);
      border-radius: $radius-pill;
@@ -68,14 +70,20 @@
      color: var(--text-primary);
      cursor: pointer;
 }
-.method-button:hover{
+.method-button:hover,
+.source-chip:hover,
+.mode-button:hover{
     border-color: var(--accent);
 }
-.method-button:focus-visible{
+.method-button:focus-visible,
+.source-chip:focus-visible,
+.mode-button:focus-visible{
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
-.method-button[aria-pressed="true"]{
+.method-button[aria-pressed="true"],
+.source-chip[aria-pressed="true"],
+.mode-button[aria-pressed="true"]{
     border-color: var(--accent);
     background-color: var(--accent);
     color: var(--accent-on);
@@ -115,4 +123,12 @@
     .search{
         padding: $space-4;
     }
+}
+.source-chip[disabled]{
+    border-style: dashed;
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+.source-chip[disabled]:hover{
+    border-color: var(--border);
 }

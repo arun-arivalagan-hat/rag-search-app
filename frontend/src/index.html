@@ -13,7 +13,7 @@
     <div class="container">
         <header class="header">
             <h1 class="title">Rag Search Lab</h1>
-            <p class="subtitle">Search 10 documents. See every score.</p>
+            <p class="subtitle" id="subtitle">Search 10 documents. See every score.</p>
         </header>
         <div class="search">
             <label class="search-label" for="question">Question</label>
@@ -22,7 +22,13 @@
                     placeholder="Ask a question about your documents..." />
                 <button type="button" class="search-button">Search</button>
             </div>
-            <p class="search-options">
+            <p class="search-options" id="mode-options">
+                <span class="option-label">Mode </span>
+                <button class="mode-button" type="button" aria-pressed="true" data-mode="standard">Standard</button>
+                <button class="mode-button" type="button" aria-pressed="false" data-mode="agent">Agent (auto)</button>
+                <span class="option-label" id="mode-hint">Fixed search, then one answer.</span>
+            </p>
+            <p class="search-options" id="method-options">
                 <span class="option-label">Method </span>
                 <button class="method-button" type="button" aria-pressed="true">Vector</button>
                 <button class="method-button" type="button" aria-pressed="false">BM25</button>
@@ -33,6 +39,11 @@
                     <option class="select-option">5</option>
                     <option class="select-option">10</option>
                 </select>
+            </p>
+            <p class="search-options" id="source-options">
+                <span class="option-label">Source </span>
+                <!-- one chip per source is added here by js/app.js, from /api/sources -->
+                <button class="source-chip" type="button" aria-pressed="true" data-all>All sources</button>
             </p>
         </div>
          <div class="error-message" role="alert" hidden>
@@ -71,6 +82,11 @@
                 </div>
             </section>
         </main>
+        <section class="card trace" id="trace" hidden>
+            <h2 class="card-title">Agent steps</h2>
+            <p class="trace__summary" id="trace-summary"></p>
+            <ol class="trace__list" id="trace-list"></ol>
+        </section>
         <footer class="footer">
             Module progress • built step by step
         </footer>
@@ -86,6 +102,7 @@
                     <div class="score-bar__fill" style="width: 0%"></div>
                 </div>
                 <div class="result-card__meta">
+                    <span class="source-badge">Local file</span>
                     <span class="result-card__source">source-file.md</span>
                     <span class="result-card__page">Page 1</span>
                     <button class="link-button" type="button">Show original quote</button>
@@ -108,7 +125,7 @@
                     <circle cx="11" cy="11" r="8" />
                     <path d="m21 21-4.3-4.3" />
                 </svg>
-                <p class="empty-state__title">No matching passages. Try different words.</p>
+                <p class="empty-state__title">Nothing in the documents looks relevant to this question. Try different words.</p>
             </div>
         </template>
 
