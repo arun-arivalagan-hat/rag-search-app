@@ -19,6 +19,9 @@ dependencies = [
     "httpx>=0.27",
     "qdrant-client>=1.10",
     "mcp>=2.3,<3",        # MCP client for external sources (the 2.x API uses snake_case names)
+    "langchain>=1.5.2",
+    "langchain-openai>=1.8.6",
+    "langchain-google-genai>=4.5.4",
 ]
 
 [project.optional-dependencies]
@@ -26,6 +29,7 @@ dev = [
     "pytest>=8.0",
     "reportlab>=4.0",   # only used to generate the sample PDF
     "httpx>=0.27",      # needed by FastAPI's TestClient
+    "ipykernel>=7.4.0",
 ]
 api = [
     "fastapi>=0.110",
