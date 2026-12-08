@@ -11,3 +11,5 @@ logs/*
 data/qdrant/
 data/qdrant_server/
 data/sources_cache/
+__pycache__/
+data/chroma_langchain/
