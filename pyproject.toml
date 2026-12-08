@@ -22,6 +22,10 @@ dependencies = [
     "langchain>=1.5.2",
     "langchain-openai>=1.8.6",
     "langchain-google-genai>=4.5.4",
+    "langchain-chroma>=1.2.0",
+    "langchain-text-splitters>=1.2.0",
+    "tqdm>=4.70.1",
+    "deepagents>=0.7.46",
 ]
 
 [project.optional-dependencies]
